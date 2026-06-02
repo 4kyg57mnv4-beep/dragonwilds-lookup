@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RS: Dragonwilds Lookup</title>
+<style>
+  :root {
+    --bg:#0e0e12;--surface:#17171f;--surface2:#1e1e28;--surface3:#13131a;
+    --border:#2e2e3e;--accent:#c8a14a;--accent2:#7b6ccc;
+    --text:#e8e8f0;--muted:#888899;--new:#3a8c5a;--newtext:#5fcf85;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh;}
+  header{background:linear-gradient(135deg,#0a0a0f,#1a1228);border-bottom:2px solid var(--accent);padding:16px 20px;display:flex;align-items:center;gap:12px;}
+  header .logo{font-size:1.4rem;font-weight:700;color:var(--accent);}
+  header .sub{color:var(--muted);font-size:0.8rem;margin-top:2px;}
+  .patch-badge{margin-left:auto;background:#1a2d1a;border:1px solid var(--new);color:var(--newtext);font-size:0.7rem;padding:4px 10px;border-radius:12px;white-space:nowrap;}
+  .container{max-width:860px;margin:0 auto;padding:20px 14px;}
+  .search-wrap{position:relative;margin-bottom:10px;}
+  .search-wrap input{width:100%;padding:11px 14px 11px 42px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:0.95rem;outline:none;transition:border-color .2s;}
+  .search-wrap input:focus{border-color:var(--accent);}
+  .search-wrap .icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+  .filters button{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:0.75rem;cursor:pointer;transition:all .15s;}
+  .filters button:hover{border-color:var(--accent);color:var(--accent);}
+  .filters button.active{background:var(--accent);border-color:var(--accent);color:#0e0e12;font-weight:600;}
+  .filter-new{border-color:var(--new)!important;color:var(--newtext)!important;}
+  .filter-new.active{background:var(--new)!important;border-color:var(--new)!important;color:#fff!important;}
+  .results-count{color:var(--muted);font-size:0.77rem;margin-bottom:10px;}
+  .item-list{display:flex;flex-direction:column;gap:6px;}
+  .item-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:border-color .15s;}
+  .item-card:hover{border-color:var(--accent2);}
+  .item-card.open{border-color:var(--accent);}
+  .item-card.is-new{border-left:3px solid var(--new);}
+  .item-header{display:flex;align-items:center;gap:8px;padding:10px 14px;user-select:none;flex-wrap:wrap;}
+  .item-cat{font-size:0.65rem;padding:2px 7px;border-radius:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;}
+  .cat-weapon{background:#2d1a1a;color:#e06060;border:1px solid #5a2a2a;}
+  .cat-armour{background:#1a1e2d;color:#6090e0;border:1px solid #2a3560;}
+  .cat-material{background:#1a2a1a;color:#60c060;border:1px solid #2a502a;}
+  .cat-food{background:#2d2a1a;color:#e0c060;border:1px solid #5a4a1a;}
+  .cat-potion{background:#2a1a2d;color:#c060e0;border:1px solid #4a2a5a;}
+  .new-tag{font-size:0.62rem;padding:2px 6px;border-radius:9px;background:#1a2d1a;color:var(--newtext);border:1px solid var(--new);white-space:nowrap;}
+  .item-name{font-weight:600;font-size:0.95rem;flex:1;}
+  .item-station{color:var(--muted);font-size:0.75rem;white-space:nowrap;}
+  .chevron{color:var(--muted);font-size:0.75rem;transition:transform .2s;}
+  .item-card.open .chevron{transform:rotate(180deg);}
+  .item-details{display:none;border-top:1px solid var(--border);padding:14px;background:var(--surface2);}
+  .item-card.open .item-details{display:block;}
+  .sec-title{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:700;margin-bottom:8px;}
+  .station-badge{display:inline-flex;align-items:center;gap:5px;background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:0.78rem;margin-bottom:12px;}
+  .station-badge span{color:var(--muted);}
+  .station-badge strong{color:var(--text);}
+  .unlock-note{font-size:0.75rem;color:#f0b44a;background:#1e1800;border:1px solid #5a3a00;border-radius:5px;padding:5px 10px;margin-bottom:10px;}
+  .ingredients{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
+  .ingredient{background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:90px;}
+  .ingredient .qty{font-weight:700;color:var(--accent);font-size:0.95rem;}
+  .ingredient .ing-name{font-size:0.75rem;color:var(--text);text-align:center;}
+  .ingredient .ing-source{font-size:0.67rem;color:var(--muted);text-align:center;margin-top:1px;}
+  .prereqs{background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:12px;}
+  .prereq-title{font-size:0.68rem;text-transform:uppercase;letter-spacing:.8px;color:#c060e0;font-weight:700;margin-bottom:8px;}
+  .prereq-item{margin-bottom:8px;padding-left:10px;border-left:2px solid #2a2a3a;}
+  .prereq-item:last-child{margin-bottom:0;}
+  .prereq-name{font-size:0.78rem;font-weight:600;color:var(--text);margin-bottom:3px;}
+  .prereq-step{font-size:0.72rem;color:var(--muted);line-height:1.5;}
+  .prereq-step strong{color:#aab0cc;}
+  hr.div{border:none;border-top:1px solid var(--border);margin:10px 0;}
+  .notes{font-size:0.78rem;color:var(--muted);line-height:1.55;}
+  .notes .hl{color:var(--newtext);font-weight:600;}
+  .empty{text-align:center;padding:48px 0;color:var(--muted);}
+  .empty .emoji{font-size:2rem;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">⚔️ Dragonwilds Lookup</div>
+    <div class="sub">RuneScape: Dragonwilds — Item, Recipe & Ingredient Reference</div>
+  </div>
+  <div class="patch-badge">✦ Patch 0.11 · Dowdun Reach</div>
+</header>
+<div class="container">
+  <div class="search-wrap">
+    <span class="icon">🔍</span>
+    <input type="text" id="search" placeholder="Search items, ingredients, stations…" autocomplete="off">
+  </div>
+  <div class="filters" id="filters">
+    <button class="active" data-cat="all">All</button>
+    <button data-cat="weapon">⚔️ Weapons</button>
+    <button data-cat="armour">🛡️ Armour</button>
+    <button data-cat="material">🪵 Materials</button>
+    <button data-cat="food">🍖 Food</button>
+    <button data-cat="potion">⚗️ Potions</button>
+    <button data-cat="new" class="filter-new">✦ Dowdun Reach</button>
+  </div>
+  <div class="results-count" id="count"></div>
+  <div class="item-list" id="list"></div>
+</div>
+
+<script>
+// prereqs: array of {name, steps:[string]}
+// steps describe HOW to obtain that ingredient
+
+const ITEMS = [
+
+// ════════════════════════════════════════
+// WEAPONS — BASE GAME
+// ════════════════════════════════════════
+{name:"Stone Club",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Stone",src:"Mine/gather from ground anywhere"},{qty:6,name:"Ash Log",src:"Chop Ash trees / found on ground"}],
+ prereqs:[],
+ notes:"PL1 one-handed melee. First weapon available."},
+
+{name:"Stone Dagger",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Stone",src:"Mine/gather from ground"},{qty:4,name:"Ash Log",src:"Chop Ash trees / found on ground"}],
+ prereqs:[],notes:"PL1 one-handed melee."},
+
+{name:"Stone Spear",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Stone",src:"Mine/gather from ground"},{qty:8,name:"Ash Log",src:"Chop Ash trees / found on ground"}],
+ prereqs:[],notes:"PL1 two-handed melee."},
+
+{name:"Bronze Sword",cat:"weapon",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:3,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:2,name:"Ash Log",src:"Chop Ash trees / found on ground"}],
+ prereqs:[{name:"Bronze Bar",steps:["Gather 1× Copper Ore (mine in Temple Woods / Fractured Plains)","Gather 1× Tin Ore (mine in Temple Woods / Fractured Plains)","Smelt together at Furnace → 1× Bronze Bar"]}],
+ notes:"PL3 one-handed slash melee."},
+
+{name:"Bronze Dagger",cat:"weapon",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:2,name:"Ash Log",src:"Chop Ash trees"}],
+ prereqs:[{name:"Bronze Bar",steps:["1× Copper Ore + 1× Tin Ore → Furnace → 1× Bronze Bar"]}],
+ notes:"PL3 one-handed stab melee."},
+
+{name:"Bronze Mace",cat:"weapon",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:3,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:3,name:"Ash Log",src:"Chop Ash trees"}],
+ prereqs:[{name:"Bronze Bar",steps:["1× Copper Ore + 1× Tin Ore → Furnace → 1× Bronze Bar"]}],
+ notes:"PL3 one-handed crush melee."},
+
+{name:"Shortbow",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:6,name:"Ash Log",src:"Chop Ash trees"},{qty:4,name:"Coarse Thread",src:"Craft at Loom"}],
+ prereqs:[{name:"Coarse Thread",steps:["Gather 1× Flax (Temple Woods / Bramblemead Valley plants) → Loom → 1× Coarse Thread","OR: 3× Coarse Animal Fur (kill wolves/rats/boars) → Loom → 1× Coarse Thread"]}],
+ notes:"PL1 ranged. Fires arrows."},
+
+{name:"Longbow",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:10,name:"Ash Log",src:"Chop Ash trees"},{qty:6,name:"Coarse Thread",src:"Craft at Loom"}],
+ prereqs:[{name:"Coarse Thread",steps:["1× Flax → Loom → 1× Coarse Thread  OR  3× Coarse Animal Fur → Loom → 1× Coarse Thread"]}],
+ notes:"PL2 ranged. Longer range than Shortbow."},
+
+{name:"Oak Shortbow",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:6,name:"Oak Log",src:"Chop Oak trees in Bramblemead Valley"},{qty:4,name:"Coarse Thread",src:"Craft at Loom"}],
+ prereqs:[{name:"Coarse Thread",steps:["1× Flax → Loom → 1× Coarse Thread  OR  3× Coarse Animal Fur → Loom → 1× Coarse Thread"]}],
+ notes:"PL2 ranged."},
+
+{name:"Battlestaff",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Ash Log",src:"Chop Ash trees"},{qty:4,name:"Rune Essence",src:"Mine Rune Essence nodes in Temple Woods"}],
+ prereqs:[],notes:"PL2 magic weapon."},
+
+{name:"Oak Battlestaff",cat:"weapon",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Oak Log",src:"Chop Oak trees in Bramblemead Valley"},{qty:6,name:"Rune Essence",src:"Mine Rune Essence nodes in Temple Woods"}],
+ prereqs:[],notes:"PL3 magic weapon."},
+
+// ════════════════════════════════════════
+// ARMOUR — BASE GAME
+// ════════════════════════════════════════
+{name:"Reinforced Helmet",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:4,name:"Animal Bone",src:"Kill any animals — common drop"},{qty:2,name:"Leather",src:"Tan Coarse Animal Hide at Tannery"}],
+ prereqs:[{name:"Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide","Bring Hide to Tannery → 1× Leather"]}],
+ notes:"PL2 melee. Set bonus: -33% Block Stamina Cost / +50% Crit after Block / +25% Damage to Staggered."},
+
+{name:"Reinforced Body",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:10,name:"Animal Bone",src:"Kill any animals"},{qty:8,name:"Leather",src:"Tan Coarse Animal Hide at Tannery"}],
+ prereqs:[{name:"Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide → Tannery → Leather"]}],
+ notes:"PL2 melee."},
+
+{name:"Reinforced Legs",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Animal Bone",src:"Kill any animals"},{qty:6,name:"Leather",src:"Tan Coarse Animal Hide at Tannery"}],
+ prereqs:[{name:"Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide → Tannery → Leather"]}],
+ notes:"PL2 melee."},
+
+{name:"Bronze Helmet",cat:"armour",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:4,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:2,name:"Hard Leather",src:"Tan at Tannery with Tanner's Kit"},{qty:1,name:"Wool Thread",src:"Spin wool at Spinning Wheel"}],
+ prereqs:[
+  {name:"Bronze Bar",steps:["1× Copper Ore + 1× Tin Ore → Furnace → 1× Bronze Bar"]},
+  {name:"Hard Leather",steps:["Unlock Tanner's Kit (6× Bronze Bar, 6× Coarse Thread, 6× Adhesive, 18× Ash Plank)","Kill Garous (Bramblemead Valley) → Hard Animal Hide","Hard Animal Hide + Adhesive → Tanner's Kit at Tannery → Hard Leather"]},
+  {name:"Wool Thread",steps:["Gather Wool (from sheep in farmland areas)","Wool → Spinning Wheel → Wool Thread"]}
+ ],
+ notes:"PL3 melee."},
+
+{name:"Bronze Platebody",cat:"armour",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:10,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:4,name:"Hard Leather",src:"Tanner's Kit at Tannery"},{qty:2,name:"Wool Thread",src:"Spinning Wheel"}],
+ prereqs:[
+  {name:"Bronze Bar",steps:["1× Copper Ore + 1× Tin Ore → Furnace → 1× Bronze Bar"]},
+  {name:"Hard Leather",steps:["Tanner's Kit required","Garou kill → Hard Animal Hide → Tannery (with Kit) → Hard Leather"]}
+ ],
+ notes:"PL3 melee."},
+
+{name:"Bronze Platelegs",cat:"armour",station:"Smithing Anvil",isNew:false,unlock:"",
+ ingredients:[{qty:6,name:"Bronze Bar",src:"Smelt at Furnace"},{qty:2,name:"Hard Leather",src:"Tanner's Kit at Tannery"},{qty:4,name:"Wool Thread",src:"Spinning Wheel"}],
+ prereqs:[{name:"Bronze Bar",steps:["1× Copper Ore + 1× Tin Ore → Furnace → 1× Bronze Bar"]}],
+ notes:"PL3 melee."},
+
+{name:"Leather Helm",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:4,name:"Soft Leather",src:"Tan Coarse Animal Hide at Tannery"},{qty:2,name:"Coarse Thread",src:"Loom: 1× Flax OR 3× Coarse Animal Fur"}],
+ prereqs:[{name:"Soft Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide","Coarse Animal Hide → Tannery → Soft Leather"]}],
+ notes:"PL2 ranger. Set bonus: varies by set."},
+
+{name:"Leather Body",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:10,name:"Soft Leather",src:"Tan Coarse Animal Hide at Tannery"},{qty:6,name:"Coarse Thread",src:"Loom"}],
+ prereqs:[{name:"Soft Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide → Tannery → Soft Leather"]}],
+ notes:"PL2 ranger."},
+
+{name:"Leather Chaps",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Soft Leather",src:"Tan Coarse Animal Hide at Tannery"},{qty:4,name:"Coarse Thread",src:"Loom"}],
+ prereqs:[{name:"Soft Leather",steps:["Kill wolves / rats / boars → Coarse Animal Hide → Tannery → Soft Leather"]}],
+ notes:"PL2 ranger."},
+
+{name:"Apprentice Hat",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:4,name:"Coarse Thread",src:"Loom"},{qty:2,name:"Rune Essence",src:"Mine Rune Essence nodes in Temple Woods"}],
+ prereqs:[{name:"Coarse Thread",steps:["1× Flax → Loom → 1× Coarse Thread  OR  3× Coarse Animal Fur → Loom → 1× Coarse Thread"]}],
+ notes:"PL2 mage. Set bonus (1/3): -50% Stamina Regen Delay."},
+
+{name:"Apprentice Robe",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:10,name:"Coarse Thread",src:"Loom"},{qty:8,name:"Rune Essence",src:"Mine Rune Essence nodes in Temple Woods"}],
+ prereqs:[{name:"Coarse Thread",steps:["1× Flax → Loom → 1× Coarse Thread  OR  3× Coarse Animal Fur → Loom → 1× Coarse Thread"]}],
+ notes:"PL2 mage. Set bonus (2/3): -33% Magic Conjuring Time."},
+
+{name:"Apprentice Leggings",cat:"armour",station:"Crafting Table",isNew:false,unlock:"",
+ ingredients:[{qty:8,name:"Coarse Thread",src:"Loom"},{qty:6,name:"Rune Essence",src:"Mine Rune Essence nodes in Temple Woods"}],
+ prereqs:[{name:"Coarse Thread",steps:["1× Flax → Loom → 1× Coarse Thread  OR  3× Coarse Animal Fur → Loom → 1× Coarse Thread"]}],
+ notes:"PL2 mage. Set bonus (3/3): +15% Magic Crit Chance."},
+
+// ════════════════════════════════════════
+// MATERIALS — BASE GAME
+// ════════════════════════════════════════
+{name:"Bronze Bar",cat:"material",station:"Furnace",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Copper Ore",src:"Mine copper ore nodes (Temple Woods, Fractured Plains)"},{qty:1,name:"Tin Ore",src:"Mine tin ore nodes (Temple Woods, Fractured Plains)"}],
+ prereqs:[{name:"Furnace",steps:["Build Furnace: 24× Stone, 8× Clay, 4× Charcoal, 10× Fire Rune, 8× Vault Shard","Vault Shards from Dragonkin Vault chests or strong enemies"]}],
+ notes:"Core early-game metal bar."},
+
+{name:"Ash Plank",cat:"material",station:"Sawmill",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Ash Log",src:"Chop Ash trees / found on ground"}],
+ prereqs:[],notes:"Used in construction. Build Sawmill to unlock."},
+
+{name:"Charcoal",cat:"material",station:"Kiln",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Ash Log, Oak Log, or Plank",src:"Chop trees / Sawmill for planks"}],
+ prereqs:[],notes:"1 log or plank → 1 Charcoal. Fuel for Furnace and advanced stations."},
+
+{name:"Coarse Thread",cat:"material",station:"Loom",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Flax",src:"Gather Flax plants in Temple Woods / Bramblemead Valley"}],
+ prereqs:[],notes:"Alt: 3× Coarse Animal Fur → Loom → 1× Coarse Thread. Used in all cloth armour and bows."},
+
+{name:"Soft Leather",cat:"material",station:"Tannery",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Coarse Animal Hide",src:"Kill wolves, rats, giant rats, boars"}],
+ prereqs:[],notes:"Base leather for PL2 ranger armour."},
+
+{name:"Hard Leather",cat:"material",station:"Tannery (with Tanner's Kit)",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Hard Animal Hide",src:"Kill Garous (Bramblemead Valley / Stormtouched Highlands)"},{qty:1,name:"Adhesive",src:"Kiln: 1× Swamp Tar"}],
+ prereqs:[
+  {name:"Tanner's Kit",steps:["Build Tanner's Kit: 6× Bronze Bar, 6× Coarse Thread, 6× Adhesive, 18× Ash Plank","Place adjacent to Tannery to unlock 2-slot recipes"]},
+  {name:"Adhesive",steps:["Gather Swamp Tar in Whispering Swamp","Swamp Tar → Kiln → Adhesive"]}
+ ],
+ notes:"Required for PL3+ melee armour."},
+
+{name:"Draconic Leather",cat:"material",station:"Tannery",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Dragonwolf Hide",src:"Kill Dragonwolves in Stormtouched Highlands"}],
+ prereqs:[],
+ notes:"1× Dragonwolf Hide → Tannery → 1× Draconic Leather. Used in Steel-tier armour and as a prerequisite for Cursed Leather."},
+
+{name:"Clean Water",cat:"material",station:"Campfire",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Dirty Water",src:"Collect from ponds/streams — all surface water is toxic"}],
+ prereqs:[],notes:"Required for cooking and potions. Drinking untreated water causes poison."},
+
+{name:"Adhesive",cat:"material",station:"Kiln",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Swamp Tar",src:"Gather in Whispering Swamp"}],
+ prereqs:[],notes:"Used in Tanner's Kit and advanced construction."},
+
+{name:"Clay Vessel",cat:"material",station:"Pottery Wheel → Kiln",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Clay",src:"Mine clay deposits near riverbanks and lowlands"}],
+ prereqs:[],notes:"Step 1: 1× Clay → Pottery Wheel → Clay Vessel (Unfired). Step 2: Kiln → Clay Vessel (fired). Required for potions."},
+
+// ════════════════════════════════════════
+// FOOD — BASE GAME
+// ════════════════════════════════════════
+{name:"Rat Roast",cat:"food",station:"Campfire",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Raw Rat Meat",src:"Kill rats in Temple Woods — very common"}],
+ prereqs:[],notes:"Earliest meat dish. Restores health."},
+
+{name:"Baked Potato",cat:"food",station:"Campfire",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Potato",src:"Gather from potato plants in Bramblemead Valley farmlands"}],
+ prereqs:[],notes:"Basic food. Restores health."},
+
+{name:"Cooked Chicken",cat:"food",station:"Campfire",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Raw Chicken",src:"Kill chickens near farms / Bramblemead Valley"}],
+ prereqs:[],notes:"Basic food. Restores health."},
+
+{name:"Vegetable Stew",cat:"food",station:"Cooking Pot",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Potato",src:"Gather in Bramblemead Valley"},{qty:1,name:"Onion",src:"Gather from onion plants in farmlands"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"}],
+ prereqs:[{name:"Clean Water",steps:["Collect 2× Dirty Water from any pond/stream","Dirty Water → Campfire → Clean Water"]}],
+ notes:"Better health/stamina than campfire food."},
+
+{name:"Meat Stew",cat:"food",station:"Cooking Pot",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Raw Meat",src:"Kill boars, wolves or large animals"},{qty:1,name:"Potato",src:"Gather in Bramblemead Valley"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"}],
+ prereqs:[{name:"Clean Water",steps:["Collect 2× Dirty Water → Campfire → Clean Water"]}],
+ notes:"Good health restore."},
+
+{name:"Cooked Fish",cat:"food",station:"Campfire / Cooking Range",isNew:false,unlock:"",
+ ingredients:[{qty:1,name:"Raw Fish",src:"Fish at fishing spots in rivers (Temple Woods, Whispering Swamp)"}],
+ prereqs:[],notes:"Fishing spots shown on map as water icons."},
+
+// ════════════════════════════════════════
+// POTIONS — BASE GAME
+// ════════════════════════════════════════
+{name:"Healing Potion",cat:"potion",station:"Brewing Cauldron",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Guam Leaf",src:"Gather herb plants in Temple Woods / Bramblemead Valley"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"},{qty:1,name:"Clay Vessel",src:"Pottery Wheel → Kiln"}],
+ prereqs:[
+  {name:"Clay Vessel",steps:["Mine Clay near riverbanks","1× Clay → Pottery Wheel → Clay Vessel (Unfired) → Kiln → Clay Vessel"]},
+  {name:"Clean Water",steps:["2× Dirty Water → Campfire → Clean Water"]}
+ ],
+ notes:"Restores health over time. Brewing Cauldron required."},
+
+{name:"Antipoison Potion",cat:"potion",station:"Brewing Cauldron",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Marrentill",src:"Gather herb plants in Whispering Swamp area"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"},{qty:1,name:"Clay Vessel",src:"Pottery Wheel → Kiln"}],
+ prereqs:[
+  {name:"Clay Vessel",steps:["1× Clay → Pottery Wheel → Unfired → Kiln → Clay Vessel"]},
+  {name:"Clean Water",steps:["2× Dirty Water → Campfire → Clean Water"]}
+ ],
+ notes:"Cures poison. Essential for Whispering Swamp."},
+
+{name:"Attack Potion",cat:"potion",station:"Brewing Cauldron",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Tarromin",src:"Gather herb plants in Bramblemead Valley"},{qty:1,name:"Eye of Newt",src:"Kill frogs/amphibious creatures near water"},{qty:1,name:"Clay Vessel",src:"Pottery Wheel → Kiln"}],
+ prereqs:[{name:"Clay Vessel",steps:["1× Clay → Pottery Wheel → Unfired → Kiln → Clay Vessel"]}],
+ notes:"Temporarily boosts melee attack."},
+
+{name:"Strength Potion",cat:"potion",station:"Brewing Cauldron",isNew:false,unlock:"",
+ ingredients:[{qty:2,name:"Tarromin",src:"Gather herb plants in Bramblemead Valley"},{qty:1,name:"Limpwurt Root",src:"Gather in Stormtouched Highlands / Fractured Plains"},{qty:1,name:"Clay Vessel",src:"Pottery Wheel → Kiln"}],
+ prereqs:[{name:"Clay Vessel",steps:["1× Clay → Pottery Wheel → Unfired → Kiln → Clay Vessel"]}],
+ notes:"Temporarily boosts melee strength."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — MATERIALS (patch 0.11)
+// ════════════════════════════════════════
+{name:"Mithril Bar",cat:"material",station:"Blast Furnace",isNew:true,unlock:"",
+ ingredients:[{qty:3,name:"Mithril Ore",src:"Mine Mithril Ore Nodes throughout Black Knight's Fortress, Dowdun Reach"},{qty:3,name:"Coal",src:"Mine Coal Nodes (also found in Dowdun Reach)"}],
+ prereqs:[{name:"Blast Furnace",steps:["Unlock and build Blast Furnace — the upgraded smelting station required for Mithril and Black Metal","Found in build menu after reaching Dowdun Reach tier"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Foundation of all PL6 Mithril gear. Alt: 9× Mithril Salvage Piles substitute for 3× Mithril Ore."},
+
+{name:"Black Metal Bar",cat:"material",station:"Blast Furnace",isNew:true,unlock:"",
+ ingredients:[{qty:6,name:"Black Metal Scraps",src:"Looted from Black Knights and chests within Black Knight's Fortress, Dowdun Reach"},{qty:3,name:"Coal",src:"Mine Coal Nodes in Dowdun Reach"}],
+ prereqs:[{name:"Blast Furnace",steps:["Build Blast Furnace (see Mithril Bar entry)"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Used in all Shadow armour set pieces. Black Metal Scraps are a common drop from Black Knight Warrior, Sniper, Elite, and Guardian enemies."},
+
+{name:"Cursed Leather",cat:"material",station:"Tannery",isNew:true,unlock:"",
+ ingredients:[{qty:2,name:"Draconic Leather",src:"Tan Dragonwolf Hide at Tannery"},{qty:1,name:"Cursed Essence",src:"Drops from cursed/demonic enemies in Dowdun Reach (Zamorakian Acolytes, Mages of Zamorak)"}],
+ prereqs:[
+  {name:"Draconic Leather",steps:["Kill Dragonwolves in Stormtouched Highlands → Dragonwolf Hide","1× Dragonwolf Hide → Tannery → 1× Draconic Leather"]},
+  {name:"Cursed Essence",steps:["Kill Zamorakian Acolytes or Mages of Zamorak in Dowdun Reach","Cursed Essence is a drop — no crafting step"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — 2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather. Used in all PL6 armour sets."},
+
+{name:"Blue Dragon Leather",cat:"material",station:"Tannery",isNew:true,unlock:"",
+ ingredients:[{qty:1,name:"Blue Dragon Hide",src:"Kill Lesser Blue Dragons in Dowdun Reach (Menagerie and Pastures sub-areas)"}],
+ prereqs:[],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — 1× Blue Dragon Hide → Tannery → 2× Blue Dragon Leather. Recipe auto-unlocks on first Blue Dragon Hide pickup."},
+
+{name:"Mystic Cloth",cat:"material",station:"Loom",isNew:true,unlock:"",
+ ingredients:[{qty:3,name:"Mystic Thread",src:"Spin at Spinning Wheel"}],
+ prereqs:[{name:"Mystic Thread",steps:["Open Zamorakian Mage Packs (dropped by Mages of Zamorak in Dowdun Reach) → Mystic Fibres","4× Mystic Fibres → Spinning Wheel → 1× Mystic Thread","3× Mystic Thread → Loom → 1× Mystic Cloth"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Full chain: Mage Packs → Mystic Fibres → Spinning Wheel → Mystic Thread → Loom → Mystic Cloth. Used in Mystic armour set."},
+
+{name:"Demonic Oil",cat:"material",station:"Brewing Cauldron",isNew:true,unlock:"",
+ ingredients:[{qty:1,name:"Necrotic Bonemeal",src:"Grind Undead Bones at Grindstone (3× Undead Bone → 1× Necrotic Bonemeal)"},{qty:1,name:"Vile Ashes",src:"Drops from demonic enemies and Hellhounds in Dowdun Reach"},{qty:1,name:"Glass Vessel",src:"Jeweler's Bench: Molten Glass → Glass Vessel"}],
+ prereqs:[
+  {name:"Necrotic Bonemeal",steps:["Kill undead enemies in Fellhollow/Dowdun Reach → Undead Bone","3× Undead Bone → Grindstone → 1× Necrotic Bonemeal"]},
+  {name:"Vile Ashes",steps:["Kill Hellhounds, Lesser Demons, or Zamorakian Acolytes in Dowdun Reach → Vile Ashes drop"]},
+  {name:"Glass Vessel",steps:["Mine Limestone in Dowdun Reach","Limestone → Grindstone → Ground Limestone","Ground Limestone → Blast Furnace → Molten Glass","Molten Glass → Jeweler's Bench → Glass Vessel"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Used in all PL6 armour pieces. Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil."},
+
+{name:"Infernal Fragment",cat:"material",station:"Drop / Chest",isNew:true,unlock:"",
+ ingredients:[],
+ prereqs:[],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Dropped by Lesser Demons, Hellhounds, Hellrats, Black Knights, Zamorakian Acolytes, Mages of Zamorak, and Shardbound enemies. Also found in chests throughout Dowdun Reach. Used as crafting material in Mystic armour AND as currency at Postie Pete's Evil Emporium shop to purchase Shadow set vestiges."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — MITHRIL WEAPONS
+// ════════════════════════════════════════
+{name:"Mithril Dagger",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:2,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore Nodes in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 one-handed stab. Damage: 48–122. 1600 durability."},
+
+{name:"Mithril Mace",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:3,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 one-handed crush. Damage: 92–163."},
+
+{name:"Mithril Sword",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:3,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 one-handed slash. Damage: 75–136."},
+
+{name:"Mithril Scimitar",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:3,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 one-handed slash. Damage: 61–129. Fast 5-hit combo."},
+
+{name:"Mithril Warhammer",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:5,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 two-handed crush. Damage: 126–197. High block value (44)."},
+
+{name:"Mithril Greataxe",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:5,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 two-handed slash. Damage: 136–238. Highest base damage in game."},
+
+{name:"Mithril Greatsword",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:5,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"}],
+ prereqs:[{name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 two-handed slash. Damage: 102–177."},
+
+{name:"Mithril Crossbow",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:4,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:2,name:"Maple Log",src:"Chop Maple trees in Dowdun Reach / Fellhollow"},{qty:2,name:"Coarse Thread",src:"Loom: 1× Flax OR 3× Coarse Animal Fur"}],
+ prereqs:[{name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranged. Damage ×3.4 multiplier. Fires Mithril Bolts or Enchanted Mithril Bolts."},
+
+{name:"Mithril Shield",cat:"weapon",station:"Smithing Anvil",isNew:true,unlock:"Recipe from Dowdun Reach chests/exploration",
+ ingredients:[{qty:4,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"}],
+ prereqs:[{name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 shield. Block value: 59. 1600 durability."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — MITHRIL ARMOUR (melee)
+// ════════════════════════════════════════
+{name:"Mithril Helmet",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach",
+ ingredients:[{qty:4,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:1,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread"},{qty:1,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mithril Bar",steps:["Mine Mithril Ore in Black Knight's Fortress","3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Cursed Leather",steps:["Kill Dragonwolves (Stormtouched Highlands) → Dragonwolf Hide","1× Dragonwolf Hide → Tannery → 1× Draconic Leather","Kill Zamorakian Acolytes/Mages of Zamorak (Dowdun Reach) → Cursed Essence","2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Mystic Cloth",steps:["Kill Mages of Zamorak → Zamorakian Mage Packs → Mystic Fibres","4× Mystic Fibres → Spinning Wheel → 1× Mystic Thread","3× Mystic Thread → Loom → 1× Mystic Cloth"]},
+  {name:"Demonic Oil",steps:["3× Undead Bone → Grindstone → 1× Necrotic Bonemeal","Kill Hellhounds/Demons → Vile Ashes","Mine Limestone → Grindstone → Ground Limestone → Blast Furnace → Molten Glass → Jeweler's Bench → Glass Vessel","Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 melee. 1750 durability. Set bonus (1/3): -33% Block Stamina Cost."},
+
+{name:"Mithril Platebody",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach",
+ ingredients:[{qty:10,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:6,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:4,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread"},{qty:3,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather","(Draconic Leather: Dragonwolf Hide → Tannery | Cursed Essence: drops from Zamorakian enemies)"]},
+  {name:"Mystic Cloth",steps:["Mage Packs → Mystic Fibres → Spinning Wheel → Mystic Thread → Loom → Mystic Cloth"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 melee. 1750 durability. Set bonus (2/3): +50% Crit Chance After Blocking."},
+
+{name:"Mithril Platelegs",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach",
+ ingredients:[{qty:6,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:2,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread"},{qty:2,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Mystic Cloth",steps:["Mage Packs → Mystic Fibres → Spinning Wheel → Mystic Thread → Loom → Mystic Cloth"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 melee. 1750 durability. Set bonus (3/3): +25% Damage to Staggered Targets."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — BLUE DRAGONHIDE ARMOUR (ranger)
+// ════════════════════════════════════════
+{name:"Blue Dragonhide Coif",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Auto-unlocks on first Blue Dragon Hide pickup",
+ ingredients:[{qty:4,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:2,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:1,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal"},{qty:1,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons in Dowdun Reach (Menagerie / Pastures) → Blue Dragon Hide","1× Blue Dragon Hide → Tannery → 2× Blue Dragon Leather"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger head. 1750 durability. Set bonus (1/3): +40 Stealth Speed."},
+
+{name:"Blue Dragonhide Body",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Auto-unlocks on first Blue Dragon Hide pickup",
+ ingredients:[{qty:12,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:4,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:3,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons in Dowdun Reach → Blue Dragon Hide","1× Blue Dragon Hide → Tannery → 2× Blue Dragon Leather"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger body. 1750 durability. Set bonus (2/3): -33% Ranged Attack Stamina Cost."},
+
+{name:"Blue Dragonhide Chaps",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Auto-unlocks on first Blue Dragon Hide pickup",
+ ingredients:[{qty:6,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:2,name:"Mithril Bar",src:"Blast Furnace: 3× Mithril Ore + 3× Coal each"},{qty:2,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons in Dowdun Reach → Blue Dragon Hide","1× Blue Dragon Hide → Tannery → 2× Blue Dragon Leather"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Mithril Bar",steps:["3× Mithril Ore + 3× Coal → Blast Furnace → 1× Mithril Bar"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger legs. 1750 durability. Set bonus (3/3): +25% Weak Point Damage."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — SHADOW ARMOUR (ranger alt)
+// ════════════════════════════════════════
+{name:"Shadow Cowl",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Buy 'Sodden Black Leather' vestige from Evil Emporium (Postie Pete, Dowdun Reach Courtyard) using Infernal Fragments",
+ ingredients:[{qty:4,name:"Black Metal Bar",src:"Blast Furnace: 6× Black Metal Scraps + 3× Coal"},{qty:1,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:2,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:1,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Black Metal Bar",steps:["Kill Black Knights in Dowdun Reach → Black Metal Scraps","6× Black Metal Scraps + 3× Coal → Blast Furnace → 1× Black Metal Bar"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons → Blue Dragon Hide → Tannery → 2× Blue Dragon Leather per Hide"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger head. Same stats as Blue Dragonhide Coif. Set bonus (1/3): +40% Stealth Speed."},
+
+{name:"Shadow Body",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Buy 'Limp Black Lining' vestige from Evil Emporium",
+ ingredients:[{qty:12,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence each"},{qty:4,name:"Black Metal Bar",src:"Blast Furnace: 6× Black Metal Scraps + 3× Coal"},{qty:4,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:3,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Black Metal Bar",steps:["6× Black Metal Scraps + 3× Coal → Blast Furnace → 1× Black Metal Bar"]},
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons → Blue Dragon Hide → Tannery → 2× Blue Dragon Leather per Hide"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger body. Set bonus (2/3): -33% Ranged Attack Stamina Cost."},
+
+{name:"Shadow Chaps",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Buy 'Dusty Black Pocket' vestige from Evil Emporium",
+ ingredients:[{qty:8,name:"Black Metal Bar",src:"Blast Furnace: 6× Black Metal Scraps + 3× Coal each"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:4,name:"Blue Dragon Leather",src:"Tannery: 1× Blue Dragon Hide → 2× Blue Dragon Leather"},{qty:2,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Black Metal Bar",steps:["Kill Black Knights → Black Metal Scraps","6× Black Metal Scraps + 3× Coal → Blast Furnace → 1× Black Metal Bar"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Blue Dragon Leather",steps:["Kill Lesser Blue Dragons → Blue Dragon Hide → Tannery → 2× Blue Dragon Leather per Hide"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 ranger legs. Set bonus (3/3): +25% Weak Point Damage. Evil Emporium is run by Postie Pete in the Courtyard of Black Knight's Fortress."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — MYSTIC ARMOUR (mage)
+// ════════════════════════════════════════
+{name:"Mystic Hat",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach / finding Mystic Cloth",
+ ingredients:[{qty:4,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread each"},{qty:1,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:12,name:"Infernal Fragment",src:"Drops from Black Knights, Hellhounds, Demons, Hellrats, Shardbound / chests in Dowdun Reach"},{qty:1,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mystic Cloth",steps:["Kill Mages of Zamorak → Zamorakian Mage Packs → Mystic Fibres","4× Mystic Fibres → Spinning Wheel → 1× Mystic Thread","3× Mystic Thread → Loom → 1× Mystic Cloth"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 mage head. 1750 durability. Set bonus (1/3): -50% Stamina Regen Delay."},
+
+{name:"Mystic Robes",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach / finding Mystic Cloth",
+ ingredients:[{qty:12,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread each"},{qty:4,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:32,name:"Infernal Fragment",src:"Drops from Black Knights, Hellhounds, Demons, Hellrats, Shardbound / chests"},{qty:3,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mystic Cloth",steps:["Kill Mages of Zamorak → Zamorakian Mage Packs → Mystic Fibres","4× Mystic Fibres → Spinning Wheel → 1× Mystic Thread","3× Mystic Thread → Loom → 1× Mystic Cloth"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 mage body. 1750 durability. Set bonus (2/3): +10% Magic Attack Speed."},
+
+{name:"Mystic Robe Legs",cat:"armour",station:"Smithing Anvil",isNew:true,unlock:"Recipe unlocked by exploring Dowdun Reach / finding Mystic Cloth",
+ ingredients:[{qty:8,name:"Mystic Cloth",src:"Loom: 3× Mystic Thread each"},{qty:2,name:"Cursed Leather",src:"Tannery: 2× Draconic Leather + 1× Cursed Essence"},{qty:24,name:"Infernal Fragment",src:"Drops from Black Knights, Hellhounds, Demons, Hellrats, Shardbound / chests"},{qty:2,name:"Demonic Oil",src:"Brewing Cauldron"}],
+ prereqs:[
+  {name:"Mystic Cloth",steps:["Kill Mages of Zamorak → Zamorakian Mage Packs → Mystic Fibres","4× Mystic Fibres → Spinning Wheel → 1× Mystic Thread","3× Mystic Thread → Loom → 1× Mystic Cloth"]},
+  {name:"Cursed Leather",steps:["2× Draconic Leather + 1× Cursed Essence → Tannery → 1× Cursed Leather"]},
+  {name:"Demonic Oil",steps:["Necrotic Bonemeal + Vile Ashes + Glass Vessel → Brewing Cauldron → Demonic Oil"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — PL6 mage legs. 1750 durability. Set bonus (3/3): +15% Magical Crit Chance."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — GLASS CHAIN
+// ════════════════════════════════════════
+{name:"Molten Glass",cat:"material",station:"Blast Furnace",isNew:true,unlock:"",
+ ingredients:[{qty:3,name:"Ground Sandstone",src:"Mine Sandstone Rock in Dowdun Reach → Grindstone → Ground Sandstone"},{qty:3,name:"Ground Limestone",src:"Mine Limestone Rock in Dowdun Reach → Grindstone → Ground Limestone"}],
+ prereqs:[
+  {name:"Ground Sandstone",steps:["Mine Sandstone Rock nodes in Dowdun Reach (found throughout the fortress area)","Sandstone Rock → Grindstone → Ground Sandstone"]},
+  {name:"Ground Limestone",steps:["Mine Limestone Rock nodes in Dowdun Reach","Limestone Rock → Grindstone → Ground Limestone"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — 3× Ground Sandstone + 3× Ground Limestone → Blast Furnace → 1× Molten Glass. Used to craft Glass Vessel, Glass Decoration, and Glass Pane at the Jeweler's Bench."},
+
+{name:"Glass Vessel",cat:"material",station:"Jeweler's Bench",isNew:true,unlock:"",
+ ingredients:[{qty:1,name:"Molten Glass",src:"Blast Furnace: 3× Ground Sandstone + 3× Ground Limestone"}],
+ prereqs:[
+  {name:"Molten Glass",steps:["Mine Sandstone Rock in Dowdun Reach → Grindstone → Ground Sandstone","Mine Limestone Rock in Dowdun Reach → Grindstone → Ground Limestone","3× Ground Sandstone + 3× Ground Limestone → Blast Furnace → 1× Molten Glass"]},
+  {name:"Jeweler's Bench",steps:["Build Jeweler's Bench — unlocked on reaching Dowdun Reach tier materials"]}
+ ],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — 1× Molten Glass → Jeweler's Bench → 1× Glass Vessel. Used as a component in Demonic Oil (Brewing Cauldron) and other recipes. Stack limit: 20."},
+
+// ════════════════════════════════════════
+// DOWDUN REACH — FOOD (Recipe Books)
+// ════════════════════════════════════════
+{name:"Pumpkin Stew",cat:"food",station:"Cooking Range",isNew:true,unlock:"Recipe Book found in Dowdun Reach",
+ ingredients:[{qty:1,name:"Pumpkin",src:"Gather Pumpkin plants in Dowdun Reach (The Pastures)"},{qty:1,name:"Onion",src:"Gather Onion plants in Dowdun Reach or Bramblemead Valley"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"}],
+ prereqs:[{name:"Clean Water",steps:["Collect 2× Dirty Water from any water source → Campfire → Clean Water"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Requires Cooking Range. One of 6 food recipes unlocked via Recipe Books found in Dowdun Reach."},
+
+{name:"Redberry Pie",cat:"food",station:"Cooking Range",isNew:true,unlock:"Recipe Book found in Dowdun Reach",
+ ingredients:[{qty:2,name:"Redberry",src:"Gather Redberry Bushes in Dowdun Reach"},{qty:1,name:"Flour",src:"Mill Wheat at a Mill"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"}],
+ prereqs:[{name:"Clean Water",steps:["2× Dirty Water → Campfire → Clean Water"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Redberry Bushes grow in Dowdun Reach. Requires Cooking Range."},
+
+{name:"Cabbage Soup",cat:"food",station:"Cooking Range",isNew:true,unlock:"Recipe Book found in Dowdun Reach",
+ ingredients:[{qty:2,name:"Cabbage",src:"Gather Cabbage plants in Dowdun Reach"},{qty:1,name:"Clean Water",src:"Campfire: 2× Dirty Water → boil"}],
+ prereqs:[{name:"Clean Water",steps:["2× Dirty Water → Campfire → Clean Water"]}],
+ notes:"<span class='hl'>✦ Dowdun Reach</span> — Cabbage plants grow in Dowdun Reach. Requires Cooking Range."},
+];
+
+let activeFilter='all', searchVal='';
+
+function catLabel(c){
+  const n={weapon:'Weapon',armour:'Armour',material:'Material',food:'Food',potion:'Potion'};
+  return `<span class="item-cat cat-${c}">${n[c]}</span>`;
+}
+
+function getFiltered(){
+  const q=searchVal.toLowerCase();
+  let base = activeFilter==='new' ? ITEMS.filter(i=>i.isNew)
+           : activeFilter==='all' ? ITEMS
+           : ITEMS.filter(i=>i.cat===activeFilter);
+  if(!q) return base;
+  return base.filter(item=>
+    item.name.toLowerCase().includes(q)||
+    item.station.toLowerCase().includes(q)||
+    item.ingredients.some(i=>i.name.toLowerCase().includes(q)||i.src.toLowerCase().includes(q))||
+    item.prereqs.some(p=>p.name.toLowerCase().includes(q))
+  );
+}
+
+function render(){
+  const filtered=getFiltered();
+  document.getElementById('count').textContent=`${filtered.length} item${filtered.length!==1?'s':''} found`;
+  const list=document.getElementById('list');
+  list.innerHTML='';
+  if(!filtered.length){list.innerHTML='<div class="empty"><div class="emoji">🔎</div><div>No items matched.</div></div>';return;}
+  filtered.forEach(item=>{
+    const card=document.createElement('div');
+    card.className='item-card'+(item.isNew?' is-new':'');
+    const ingHtml=item.ingredients.map(i=>`
+      <div class="ingredient">
+        <span class="qty">${i.qty}×</span>
+        <span class="ing-name">${i.name}</span>
+        <span class="ing-source">${i.src}</span>
+      </div>`).join('');
+    const prereqHtml=item.prereqs.length?`
+      <div class="prereqs">
+        <div class="prereq-title">🔗 How to obtain ingredients</div>
+        ${item.prereqs.map(p=>`
+          <div class="prereq-item">
+            <div class="prereq-name">${p.name}</div>
+            <div class="prereq-step">${p.steps.map((s,i)=>`<strong>${i+1}.</strong> ${s}`).join('<br>')}</div>
+          </div>`).join('')}
+      </div>`:'';
+    const unlockHtml=item.unlock?`<div class="unlock-note">🔓 <strong>Unlock:</strong> ${item.unlock}</div>`:'';
+    card.innerHTML=`
+      <div class="item-header">
+        ${catLabel(item.cat)}
+        ${item.isNew?'<span class="new-tag">✦ Dowdun Reach</span>':''}
+        <span class="item-name">${item.name}</span>
+        <span class="item-station">${item.station}</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="item-details">
+        <div class="station-badge"><span>🔨 Station:</span><strong>${item.station}</strong></div>
+        ${unlockHtml}
+        <div class="sec-title">Ingredients</div>
+        <div class="ingredients">${ingHtml}</div>
+        ${prereqHtml}
+        <hr class="div">
+        <div class="sec-title">Notes</div>
+        <div class="notes">${item.notes}</div>
+      </div>`;
+    card.querySelector('.item-header').addEventListener('click',()=>card.classList.toggle('open'));
+    list.appendChild(card);
+  });
+}
+
+document.getElementById('search').addEventListener('input',e=>{searchVal=e.target.value;render();});
+document.getElementById('filters').addEventListener('click',e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');activeFilter=btn.dataset.cat;render();
+});
+render();
+</script>
+</body>
+</html>
